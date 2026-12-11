@@ -37,6 +37,7 @@ internal fun AppSettingsContent(vm: MainViewModel,appearance: AppAppearanceViewM
                 }
             }
         }
+        UpdateSettingsCard()
         SettingsInformationCard()
         SettingsVersionFooter()
     }
