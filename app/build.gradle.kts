@@ -11,8 +11,8 @@ android {
         applicationId = "iecxiv.cronmaster"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10008
-        versionName = "1.0.8"
+        versionCode = 10007
+        versionName = "1.0.7"
     }
     buildFeatures { compose = true }
     compileOptions {
