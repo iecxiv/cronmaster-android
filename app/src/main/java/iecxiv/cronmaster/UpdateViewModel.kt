@@ -46,13 +46,13 @@ class UpdateViewModel(app: Application): AndroidViewModel(app) {
 
     fun setAuto(value: Boolean) { auto=value; prefs.edit().putBoolean("auto",value).apply() }
 
-    fun autoCheckIfDue() {
+    fun autoCheckIfDue(onFound: ((String) -> Unit)?=null) {
         if(!auto || state!=UpdateState.IDLE) return
         if(System.currentTimeMillis()-prefs.getLong("last_check",0L)<CHECK_INTERVAL_MS) return
-        check(false)
+        check(false,onFound)
     }
 
-    fun check(manual: Boolean=true) {
+    fun check(manual: Boolean=true,onFound: ((String) -> Unit)?=null) {
         if(state==UpdateState.CHECKING || state==UpdateState.DOWNLOADING) return
         state=UpdateState.CHECKING; error=""
         viewModelScope.launch {
@@ -66,7 +66,8 @@ class UpdateViewModel(app: Application): AndroidViewModel(app) {
                     (0 until assets.length()).map { assets.getJSONObject(it) }
                         .firstOrNull { it.optString("name").endsWith(".apk",true) }?.optString("browser_download_url")
                 }.orEmpty()
-                state=if(isNewer(latestVersion,currentVersion)) UpdateState.AVAILABLE else UpdateState.UP_TO_DATE
+                if(isNewer(latestVersion,currentVersion)) { state=UpdateState.AVAILABLE; onFound?.invoke(latestVersion) }
+                else state=UpdateState.UP_TO_DATE
             } catch(e: CancellationException) { throw e }
             catch(e: Exception) {
                 if(manual) { error=e.message ?: e.javaClass.simpleName; state=UpdateState.ERROR } else state=UpdateState.IDLE

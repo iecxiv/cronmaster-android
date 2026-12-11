@@ -3,7 +3,7 @@
     <string name="updates_title">Actualizaciones</string>
     <string name="updates_current_version">Versión instalada: %1$s</string>
     <string name="updates_auto_title">Buscar automáticamente</string>
-    <string name="updates_auto_description">Comprueba nuevas versiones en GitHub una vez al día al abrir los ajustes</string>
+    <string name="updates_auto_description">Comprueba nuevas versiones en GitHub al abrir la app (máximo una vez al día)</string>
     <string name="updates_check_now">Buscar ahora</string>
     <string name="updates_checking">Buscando actualizaciones…</string>
     <string name="updates_up_to_date">Ya tienes la última versión</string>
