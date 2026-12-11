@@ -44,7 +44,7 @@ class UpdateViewModel(app: Application): AndroidViewModel(app) {
         getApplication<Application>().let { it.packageManager.getPackageInfo(it.packageName,0).versionName }.orEmpty()
     } catch(_: Exception) { "" }
 
-    fun setAuto(value: Boolean) { auto=value; prefs.edit().putBoolean("auto",value).apply() }
+    fun updateAuto(value: Boolean) { auto=value; prefs.edit().putBoolean("auto",value).apply() }
 
     fun autoCheckIfDue(onFound: ((String) -> Unit)?=null) {
         if(!auto || state!=UpdateState.IDLE) return

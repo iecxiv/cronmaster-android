@@ -32,7 +32,7 @@ internal fun UpdateSettingsCard() {
                     Text(stringResource(R.string.updates_auto_title))
                     Text(stringResource(R.string.updates_auto_description),style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Switch(up.auto,{up.setAuto(it)})
+                Switch(up.auto,{up.updateAuto(it)})
             }
             when(up.state) {
                 UpdateState.CHECKING -> Text(stringResource(R.string.updates_checking),style=MaterialTheme.typography.bodyMedium)
