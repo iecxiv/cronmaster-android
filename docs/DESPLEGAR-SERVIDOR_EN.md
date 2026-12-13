@@ -12,7 +12,7 @@ With SERVICE, LIVE and ENV_FILE exported by your chosen guide:
 bash <<'BASH'
 set -Eeuo pipefail
 umask 077
-: "${SERVICE:?Falta SERVICE}" "${LIVE:?Falta LIVE}" "${ENV_FILE:?Falta ENV_FILE}"
+: "${SERVICE:?SERVICE is missing}" "${LIVE:?LIVE is missing}" "${ENV_FILE:?ENV_FILE is missing}"
 source /opt/cronmaster-native-build/candidate.env
 test -f "$STAGE/server.js"
 test -f "$ENV_FILE"
@@ -32,7 +32,7 @@ recover() {
       rsync -a --delete "${EXCLUDES[@]}" "$BACKUP/code/" "$LIVE/"
     fi
     if [[ "$HAD_CODE" == 1 ]]; then systemctl start "$SERVICE"; fi
-    echo "Despliegue fallido. Revisa servicio y backup: $BACKUP"
+    echo "Deployment failed. Review the service and backup: $BACKUP"
   fi
   exit "$status"
 }
@@ -46,7 +46,7 @@ systemctl start "$SERVICE"
 sleep 5
 ENV_FILE="$ENV_FILE" node /root/cronmaster-android/scripts/probe-native.cjs
 trap - EXIT
-echo "Despliegue correcto. Backup: $BACKUP"
+echo "Deployment succeeded. Backup: $BACKUP"
 BASH
 ```
 
@@ -54,4 +54,4 @@ If startup takes longer than the basic wait and the probe fails, code restoratio
 
 Keep the backup path. To restore code MANUALLY: review its version and data compatibility, stop SERVICE, restore BACKUP/code/ with rsync -a --delete and the same exclusions, then start SERVICE. Do not blindly restore config.env or data.
 
-The probe authenticates and queries capabilities; it does not run jobs. Then validate Android and, if write testing is needed, use a harmless task. Overall server health is separate from each job's health. Shell messages remain unchanged.
+The probe authenticates and queries capabilities; it does not run jobs. Then validate Android and, if write testing is needed, use a harmless task. Overall server health is separate from each job's health.

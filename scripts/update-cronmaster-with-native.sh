@@ -6,7 +6,7 @@ if [[ -z ${CM_DETACHED:-} ]] && grep -q 'cronmaster\.service' /proc/self/cgroup;
   systemd-run --quiet --collect --unit="$unit" \
     --setenv=CM_DETACHED=1 --setenv=PATH="$PATH" \
     /bin/bash "$(readlink -f "$0")" "$@"
-  echo "Update lanzado en unidad $unit. Seguimiento: journalctl -fu $unit y /var/log/update_cronmaster_native.log"
+  echo "Update launched in unit $unit. Follow progress with: journalctl -fu $unit and /var/log/update_cronmaster_native.log"
   exit 0
 fi
 
@@ -23,16 +23,16 @@ NATIVE_LOG=/var/log/update_cronmaster_native.log
 ASCII=/root/.ascii_cronmaster
 UPSTREAM=https://github.com/fccview/cronmaster.git
 
-[[ $EUID == 0 ]] || { echo 'Ejecutar como root.' >&2; exit 1; }
+[[ $EUID == 0 ]] || { echo 'Run as root.' >&2; exit 1; }
 for cmd in node flock; do command -v "$cmd" >/dev/null; done
 [[ $# == 0 || ( $# == 1 && $1 == --retry-native ) ]] || {
-  echo "Uso: $0 [--retry-native]" >&2; exit 2;
+  echo "Usage: $0 [--retry-native]" >&2; exit 2;
 }
 install -d -m 700 "$AUTO"
 exec 9>/run/lock/cronmaster-update-chain.lock
-flock -n 9 || { echo 'Ya hay una actualización en curso.' >&2; exit 75; }
+flock -n 9 || { echo 'An update is already in progress.' >&2; exit 75; }
 exec 8>"$ROOT/build.lock"
-flock -n 8 || { echo 'Hay una compilación/despliegue en curso.' >&2; exit 75; }
+flock -n 8 || { echo 'A build/deployment is already in progress.' >&2; exit 75; }
 version() { node -p 'require("/opt/cronmaster/package.json").version'; }
 valid_version() { [[ "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]]; }
 
@@ -46,9 +46,9 @@ if [[ $# == 1 ]]; then
   [[ ${#pending[@]} == 2 ]] || exit 1
   BEFORE=${pending[0]}; AFTER=${pending[1]}
   valid_version "$BEFORE"; valid_version "$AFTER"
-  [[ "$(version)" == "$AFTER" ]] || { echo 'La versión pendiente ya no coincide con la instalada.' >&2; exit 1; }
+  [[ "$(version)" == "$AFTER" ]] || { echo 'The pending version no longer matches the installed version.' >&2; exit 1; }
 else
-  # Evita actualizar el principal si faltan herramientas/archivos básicos de native.
+  # Avoid running the main updater if basic native tools/files are missing.
   for cmd in git corepack rsync curl timeout sha256sum awk perl grep tail systemctl; do command -v "$cmd" >/dev/null; done
   test -x /usr/local/bin/update_cronmaster
   test -s "$REPO/server-extension/app/api/native/route.ts"
@@ -69,15 +69,15 @@ else
     'No update available: cronmaster|Update complete|updated|ERROR|Error|Failed|failed' \
     | tail -n 1 || true
   if [[ $rc != 0 ]]; then
-    echo "El actualizador principal falló ($rc). No se ejecuta native." >&2
+    echo "The main updater failed ($rc). Native is not run." >&2
     exit "$rc"
   fi
   AFTER=$(version)
   valid_version "$AFTER"
   if [[ "$BEFORE" == "$AFTER" ]]; then
-    echo "Sin cambio de versión ($AFTER): no se regenera la extensión."
+    echo "No version change ($AFTER): the extension is not regenerated."
     if [[ -s "$AUTO/pending.json" ]]; then
-      echo "AVISO: hay un native pendiente; revisar y ejecutar $0 --retry-native manualmente."
+      echo "WARNING: a native rebuild is pending; review it and run $0 --retry-native manually."
     fi
     exit 0
   fi
@@ -85,7 +85,7 @@ else
   mv "$AUTO/pending.json.tmp" "$AUTO/pending.json"
 fi
 
-echo "Reconstruyendo extensión para Cronmaster $AFTER. Log: $NATIVE_LOG"
+echo "Rebuilding the extension for Cronmaster $AFTER. Log: $NATIVE_LOG"
 exec 3>&1
 exec >>"$NATIVE_LOG" 2>&1
 printf '\n=== %s | %s -> %s ===\n' "$(date -Is)" "$BEFORE" "$AFTER"
@@ -99,23 +99,23 @@ finish() {
   trap - EXIT
   set +e
   if [[ $rc != 0 ]]; then
-    echo "ERROR native, código $rc"
+    echo "ERROR native, exit code $rc"
     if [[ "$CHANGED" == 1 ]]; then
       if systemctl stop "$SERVICE"; then
         if rsync -a --delete "${EXCLUDES[@]}" "$BACKUP/app/" "$LIVE/"; then
-          echo 'Restaurado el código posterior al update oficial; puede no incluir native.'
+          echo 'Restored the code from after the official update; it may not include native.'
         else
-          echo 'ERROR CRÍTICO: falló la restauración del código.'
+          echo 'CRITICAL ERROR: code restoration failed.'
         fi
       else
-        echo 'ERROR CRÍTICO: no se pudo detener el servicio para restaurar.'
+        echo 'CRITICAL ERROR: could not stop the service to restore.'
       fi
     fi
-    if [[ "$STOPPED" == 1 ]]; then systemctl start "$SERVICE" || echo 'ERROR CRÍTICO: falló el arranque.'; fi
-    echo "Backup: ${BACKUP:-no creado}; build: ${WORK:-no iniciado}"
-    echo "ERROR native. Revisa $NATIVE_LOG. Reintento: $0 --retry-native" >&3
+    if [[ "$STOPPED" == 1 ]]; then systemctl start "$SERVICE" || echo 'CRITICAL ERROR: service start failed.'; fi
+    echo "Backup: ${BACKUP:-not created}; build: ${WORK:-not started}"
+    echo "ERROR native. Review $NATIVE_LOG. Retry: $0 --retry-native" >&3
   else
-    echo "Extensión desplegada y comprobada para $AFTER. Backup: $BACKUP" >&3
+    echo "Extension deployed and verified for $AFTER. Backup: $BACKUP" >&3
   fi
   exit "$rc"
 }
@@ -128,8 +128,8 @@ PORT=$(node -e '
   const fs=require("fs"); const {parseEnv}=require("node:util");
   const e=parseEnv(fs.readFileSync("/opt/cronmaster/.env","utf8"));
   const p=e.PORT||"3000";
-  if(!/^\d+$/.test(p)||+p<1||+p>65535) throw Error("PORT inválido");
-  if(!e.API_KEY&&!e.AUTH_PASSWORD) throw Error("Falta API_KEY o AUTH_PASSWORD para el probe");
+  if(!/^\d+$/.test(p)||+p<1||+p>65535) throw Error("Invalid PORT");
+  if(!e.API_KEY&&!e.AUTH_PASSWORD) throw Error("API_KEY or AUTH_PASSWORD is required for the probe");
   process.stdout.write(p);
 ')
 BASELINE=$(sha256sum "$LIVE/server.js" | awk '{print $1}')
@@ -137,7 +137,7 @@ TAG=
 for candidate in "$AFTER" "v$AFTER"; do
   if git ls-remote --exit-code --tags "$UPSTREAM" "refs/tags/$candidate" >/dev/null; then TAG=$candidate; break; fi
 done
-[[ -n "$TAG" ]] || { echo "No existe etiqueta para $AFTER; no se usa main/latest."; exit 1; }
+[[ -n "$TAG" ]] || { echo "No tag exists for $AFTER; main/latest is not used."; exit 1; }
 WORK=$(mktemp -d "$AUTO/build-$AFTER-XXXXXXXX")
 SOURCE="$WORK/source"
 STAGE="$WORK/stage"

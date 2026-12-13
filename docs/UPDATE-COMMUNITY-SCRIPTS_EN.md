@@ -42,7 +42,7 @@ Run inside the LXC as root. Requires Node 22/Corepack, git, rsync, curl, flock, 
 
 #### Prerequisite: prepare the checkout and check the files
 
-Having builds in `/opt/cronmaster-native-build` does not imply that `/root/cronmaster-android` exists. Before installing or running the cronjob, run this block. It clones dev only if the destination does not exist; an existing directory is not overwritten or automatically git pulled. It checks that the adapter and probe are nonempty and displays the checkout commit.
+Having builds in `/opt/cronmaster-native-build` does not imply that `/root/cronmaster-android` exists. Before installing or running the cronjob, run this block. It clones main only if the destination does not exist; an existing directory is not overwritten or automatically git pulled. It checks that the adapter and probe are nonempty and displays the checkout commit.
 
 ```bash
 bash <<'BASH'
@@ -51,7 +51,7 @@ set -Eeuo pipefail
 REPO=/root/cronmaster-android
 
 if [[ ! -e "$REPO" ]]; then
-    git clone --depth 1 --branch dev \
+    git clone --depth 1 --branch main \
         https://github.com/iecxiv/cronmaster-android.git \
         "$REPO"
 fi
@@ -75,12 +75,35 @@ Copy only the code block contents. This step downloads the checkout if missing, 
 
 If these files are missing, the update script can exit immediately with code 1 and no output because its `test -s` checks precede the main updater. If the directory already exists but is incomplete or is not a valid Git checkout, stop and inspect it; this block does not automatically repair or delete it.
 
-Review the checkout revision and local changes before updating it. Install the script from it:
+#### Update an existing checkout
+
+If `/root/cronmaster-android` already exists, the block above does not update it. Review its version and local changes, then update it explicitly. `--ff-only` fails instead of merging when history has diverged, so local work is not overwritten:
+
+```bash
+cd /root/cronmaster-android
+git status -sb
+git fetch origin
+git checkout main
+git pull --ff-only
+git log --oneline -3
+```
+
+Then install the script from the checkout. Repeat this step every time you update the checkout; if the wrapper changed, also repeat the `update_cronmaster` installation below:
 
 ```bash
 install -m 700 /root/cronmaster-android/scripts/update-cronmaster-with-native.sh /usr/local/sbin/update-cronmaster-with-native.sh
 bash -n /usr/local/sbin/update-cronmaster-with-native.sh
 ```
+
+If `/usr/local/bin/update_cronmaster` is missing or invalid (`bash -n` fails), install the wrapper included in the repo. It calls the Community Scripts updater and answers `n` and `y` to its prompts:
+
+```bash
+cp -a /usr/local/bin/update_cronmaster /root/update_cronmaster.bak-$(date +%F) 2>/dev/null || true
+install -m 755 /root/cronmaster-android/scripts/update_cronmaster /usr/local/bin/update_cronmaster
+bash -n /usr/local/bin/update_cronmaster
+```
+
+The wrapper downloads and runs `tools/addon/cronmaster.sh` from the main branch of community-scripts/ProxmoxVE. This is the same behavior as the original updater, so do not install it if you do not want to run unreviewed remote code.
 
 Take a snapshot and independent configuration/data/crontab backups; check space for source, dependencies, staging and a runtime copy. Check `systemctl show cronmaster.service -p WorkingDirectory -p ExecStart`: this recipe assumes `/opt/cronmaster`, the expected Node and PORT from `.env` (3000 if absent). Configuration/port overrides require adaptation. The probe requires API_KEY or AUTH_PASSWORD; OIDC alone is insufficient.
 
@@ -92,7 +115,7 @@ Keep your schedule and replace the job body with:
 /usr/local/sbin/update-cronmaster-with-native.sh
 ```
 
-The chain already calls `/usr/local/bin/update_cronmaster`: do not also retain the original job or schedule a second job with a fixed delay. It preserves `/var/log/update_cronmaster.log`, the `/root/.ascii_cronmaster` banner and the summary filter. The shared script retains its Spanish operational messages.
+The chain already calls `/usr/local/bin/update_cronmaster`: do not also retain the original job or schedule a second job with a fixed delay. It preserves `/var/log/update_cronmaster.log`, the `/root/.ascii_cronmaster` banner and the summary filter. The script's messages and logs are in English only.
 
 For unattended runs, use system cron inside the LXC (root's `crontab -e`) or a scheduler external to the `cronmaster.service` cgroup. Root's crontab uses five schedule fields before the command; /etc/cron.d additionally requires the root user field. No new schedule is proposed or installed.
 

@@ -22,14 +22,14 @@ This recipe assumes Node 22 with Corepack, `server.js`, `.env` and working direc
 Prepare a client checkout and its adapter, or use an existing checkout after reviewing local changes:
 
 ```bash
-git clone --branch dev https://github.com/iecxiv/cronmaster-android.git /root/cronmaster-android
+git clone --branch main https://github.com/iecxiv/cronmaster-android.git /root/cronmaster-android
 ```
 
-If the destination exists, do not overwrite it. Verify the revision to deploy. Do not copy `.env` into the build source.
+If the destination exists, do not overwrite it. Verify the revision to deploy. To update an existing checkout without overwriting local changes, follow [Update an existing checkout](UPDATE-COMMUNITY-SCRIPTS_EN.md#update-an-existing-checkout). Do not copy `.env` into the build source.
 
 ## 2. Detect version, download, add the route and build
 
-Read the installed version, not latest. Search for an exact tag first, then the v-prefixed form; abort if neither exists. Version/tag detection does not guarantee compatibility: TypeScript and build must succeed. The 4 GiB heap setting does not limit total build memory. Operational shell messages are kept as in the Spanish guide.
+Read the installed version, not latest. Search for an exact tag first, then the v-prefixed form; abort if neither exists. Version/tag detection does not guarantee compatibility: TypeScript and build must succeed. The 4 GiB heap setting does not limit total build memory.
 
 ```bash
 bash <<'BASH'
@@ -52,7 +52,7 @@ for candidate in "$VERSION" "v$VERSION"; do
     TAG="$candidate"; break
   fi
 done
-[[ -n "$TAG" ]] || { echo "No existe etiqueta para $VERSION; no se usa latest."; exit 1; }
+[[ -n "$TAG" ]] || { echo "No tag exists for $VERSION; latest is not used."; exit 1; }
 WORK="$(mktemp -d "$ROOT/build-$VERSION-XXXXXXXX")"
 SOURCE="$WORK/source"
 STAGE="$WORK/stage"
@@ -81,8 +81,8 @@ test -d "$STAGE/node_modules"
 [[ "$(node -p "require('$STAGE/package.json').version")" == "$VERSION" ]]
 printf 'VERSION=%q\nSTAGE=%q\n' "$VERSION" "$STAGE" > "$ROOT/candidate.env.tmp"
 mv "$ROOT/candidate.env.tmp" "$ROOT/candidate.env"
-echo "Candidato preparado: $STAGE"
-echo "La instalación activa no se ha modificado."
+echo "Candidate prepared: $STAGE"
+echo "The active installation has not been modified."
 BASH
 ```
 
@@ -108,7 +108,7 @@ test -f "$LIVE/.env"
 test -f "$STAGE/server.js"
 [[ "$(node -p 'require("/opt/cronmaster/package.json").version')" == "$VERSION" ]]
 systemctl is-active --quiet "$SERVICE"
-PORT="$(node -e 'const fs=require("fs"); const {parseEnv}=require("node:util"); const p=parseEnv(fs.readFileSync("/opt/cronmaster/.env","utf8")).PORT||"3000"; if(!/^\d+$/.test(p)||+p<1||+p>65535) throw Error("PORT inválido"); process.stdout.write(p)')"
+PORT="$(node -e 'const fs=require("fs"); const {parseEnv}=require("node:util"); const p=parseEnv(fs.readFileSync("/opt/cronmaster/.env","utf8")).PORT||"3000"; if(!/^\d+$/.test(p)||+p<1||+p>65535) throw Error("Invalid PORT"); process.stdout.write(p)')"
 BACKUP="$(mktemp -d "$ROOT/backup-XXXXXXXX")"
 EXCLUDES=(--exclude=/.env --exclude=/scripts --exclude=/data --exclude=/snippets)
 STOPPED=0
@@ -122,10 +122,10 @@ recover() {
       systemctl stop "$SERVICE"
       rsync -a --delete "${EXCLUDES[@]}" "$BACKUP/app/" "$LIVE/"
       result=$?
-      echo "Resultado de restaurar código: $result"
+      echo "Code restore result: $result"
     fi
     if [[ "$STOPPED" == 1 ]]; then systemctl start "$SERVICE"; fi
-    echo "Despliegue fallido; revisa backup, servicio y journal: $BACKUP"
+    echo "Deployment failed; review the backup, service and journal: $BACKUP"
   fi
   exit "$code"
 }
@@ -145,13 +145,13 @@ for attempt in $(seq 1 60); do
 done
 [[ "$READY" == 1 ]]
 STATUS="$(curl -sS --max-time 10 -o "$BACKUP/native-probe.json" -w '%{http_code}' -H 'Content-Type: application/json' --data '{"op":"capabilities","args":{}}' "http://127.0.0.1:$PORT/api/native")"
-[[ "$STATUS" == 401 ]] || { echo "Se esperaba 401 sin credenciales, llegó $STATUS"; exit 1; }
+[[ "$STATUS" == 401 ]] || { echo "Expected 401 without credentials, got $STATUS"; exit 1; }
 ENV_FILE="$LIVE/.env" node /root/cronmaster-android/scripts/probe-native.cjs
 systemctl is-active --quiet "$SERVICE"
 printf '%s\n' "$BACKUP" > "$ROOT/last-backup.tmp"
 mv "$ROOT/last-backup.tmp" "$ROOT/last-backup"
 trap - EXIT
-echo "Desplegado. Backup: $BACKUP"
+echo "Deployed. Backup: $BACKUP"
 systemctl status "$SERVICE" --no-pager
 BASH
 ```
@@ -166,12 +166,12 @@ Check login, capabilities and task reads through your usual HTTPS URL. The local
 bash <<'BASH'
 set -Eeuo pipefail
 umask 077
-IFS= read -r -p 'URL HTTPS de Cronmaster: ' BASE </dev/tty
+IFS= read -r -p 'Cronmaster HTTPS URL: ' BASE </dev/tty
 BASE="${BASE%/}"
 [[ "$BASE" == https://* ]]
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-IFS= read -r -s -p 'Contraseña de Cronmaster: ' PASSWORD </dev/tty
+IFS= read -r -s -p 'Cronmaster password: ' PASSWORD </dev/tty
 printf '\n'
 printf '%s' "$PASSWORD" | node -e 'let s=""; process.stdin.setEncoding("utf8"); process.stdin.on("data",c=>s+=c); process.stdin.on("end",()=>process.stdout.write(JSON.stringify({password:s})))' > "$TMP/login.json"
 unset PASSWORD
@@ -181,7 +181,7 @@ rm -f "$TMP/login.json"
 for op in capabilities jobs; do
   curl --fail-with-body -sS --max-time 60 --cookie "$TMP/cookies" -H 'Content-Type: application/json' --data "{\"op\":\"$op\",\"args\":{}}" "$BASE/api/native" > "$TMP/$op.json"
 done
-node -e 'const fs=require("fs"); const dir=process.argv[1]; const c=JSON.parse(fs.readFileSync(dir+"/capabilities.json","utf8")); const j=JSON.parse(fs.readFileSync(dir+"/jobs.json","utf8")); if(c.success!==true||c.version!==1||j.success!==true||!Array.isArray(j.data)) throw Error("Prueba inválida"); console.log("Capacidades correctas. Tareas: "+j.data.length)' "$TMP"
+node -e 'const fs=require("fs"); const dir=process.argv[1]; const c=JSON.parse(fs.readFileSync(dir+"/capabilities.json","utf8")); const j=JSON.parse(fs.readFileSync(dir+"/jobs.json","utf8")); if(c.success!==true||c.version!==1||j.success!==true||!Array.isArray(j.data)) throw Error("Invalid test"); console.log("Capabilities OK. Tasks: "+j.data.length)' "$TMP"
 BASH
 ```
 

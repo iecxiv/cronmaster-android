@@ -86,11 +86,20 @@ The workflow generates a debug APK if tests pass. Check its result in Actions. I
 
 Parallel mode shares data and crontabs; it is not full isolation. Only one instance should be active. The adapter is at `server-extension/app/api/native/route.ts`; see [its README](server-extension/README_EN.md). Community Scripts replaces the compiled runtime in `/opt/cronmaster`, although documented separately because of its origin and checks.
 
+### Chained updater for Community Scripts (optional)
+
+To reapply the extension automatically after the official Proxmox LXC updater, the repository includes two scripts. They are not installed or scheduled automatically; the steps are in [the update guide](docs/UPDATE-COMMUNITY-SCRIPTS_EN.md#optional-cronjob-extension-after-the-main-proxmox-lxc-updater).
+
+- [scripts/update-cronmaster-with-native.sh](scripts/update-cronmaster-with-native.sh): runs the main updater and, if the Cronmaster version changes, builds and deploys the extension with a backup and checks. If launched as a job of the CronMaster UI itself, it relaunches as a `systemd-run` unit so it survives the deployment's `systemctl stop`. It is installed as `/usr/local/sbin/update-cronmaster-with-native.sh`.
+- [scripts/update_cronmaster](scripts/update_cronmaster): wrapper that calls the Community Scripts installer (`tools/addon/cronmaster.sh`, main branch of community-scripts/ProxmoxVE). It is installed as `/usr/local/bin/update_cronmaster`. It runs unreviewed remote code, like the original updater.
+
+If the `/root/cronmaster-android` checkout already exists, it does not update itself: follow [Update an existing checkout](docs/UPDATE-COMMUNITY-SCRIPTS_EN.md#update-an-existing-checkout) and reinstall the scripts.
+
 ## Status and security
 
 The Android base was imported from the user's generator without building it in the publishing environment. The adapter includes `next().toDate().toISOString()`, validated with Cronmaster 2.4.0. The user upgraded the official installation to 2.4.1 and validated the extension against it. Parallel mode is a documented alternative, not a confirmed deployment.
 
-The user reported a working Community Scripts deployment and supplied the steps. The generalized blocks with automatic version detection have not been executed in the publishing environment. Finding a tag does not guarantee compatibility with every release.
+The user reported a working Community Scripts deployment and supplied the steps. The generalized blocks with automatic version detection have not been executed in the publishing environment. Finding a tag does not guarantee compatibility with every release. The chained updater was tested with simulations; no complete end-to-end update has yet been validated on a real server.
 
 Do not publish .env, keys, cookies, backups or Android signing material. The server may run as root: use authentication and TLS. Examples do not replace data and crontab backups.
 

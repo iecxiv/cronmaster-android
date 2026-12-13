@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+export TERM=xterm
+export NO_COLOR=1
+export CI=true
+
+printf 'n\ny\n' | bash -c "$(
+  curl -fsSL \
+    https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/tools/addon/cronmaster.sh
+)"
