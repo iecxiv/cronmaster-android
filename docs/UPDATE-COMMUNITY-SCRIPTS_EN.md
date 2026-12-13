@@ -94,7 +94,16 @@ Keep your schedule and replace the job body with:
 
 The chain already calls `/usr/local/bin/update_cronmaster`: do not also retain the original job or schedule a second job with a fixed delay. It preserves `/var/log/update_cronmaster.log`, the `/root/.ascii_cronmaster` banner and the summary filter. The shared script retains its Spanish operational messages.
 
-Use system cron inside the LXC (root's `crontab -e`) or a scheduler external to the `cronmaster.service` cgroup. Do NOT run it from a task dependent on the service being stopped: it could kill its own updater. Root's crontab uses five schedule fields before the command; /etc/cron.d additionally requires the root user field. No new schedule is proposed or installed.
+For unattended runs, use system cron inside the LXC (root's `crontab -e`) or a scheduler external to the `cronmaster.service` cgroup. Root's crontab uses five schedule fields before the command; /etc/cron.d additionally requires the root user field. No new schedule is proposed or installed.
+
+### Launching from the CronMaster UI
+
+If the script detects that it is running inside the `cronmaster.service` cgroup (for example, as a job of the CronMaster UI itself), it relaunches itself as a transient unit `cronmaster-update-<timestamp>` through `systemd-run` and exits. This way the deployment's `systemctl stop` does not kill it. The `CM_DETACHED=1` variable prevents relaunch loops.
+
+- The UI job only shows the launch message. Progress is in `/var/log/update_cronmaster_native.log` and in `journalctl -fu cronmaster-update-<timestamp>`.
+- The UI stops responding while the deployment runs.
+- The service must be active before launching; the native phase checks it.
+- When a script is imported, CronMaster prepends `# @id:` and `# @title:` headers. The shebang is no longer on line 1 and direct execution fails with `Exec format error` (203/EXEC). That is why the relaunch uses an explicit `/bin/bash`: do not change it to direct execution.
 
 ### Exact trigger
 
@@ -123,4 +132,4 @@ The chain uses `/run/lock/cronmaster-update-chain.lock` and `/opt/cronmaster-nat
 
 Checks cover health, unauthenticated HTTP 401, authenticated capabilities and active service; they do not run tasks or test all writes/proxy/Android access. It does not execute .env as shell or print credentials; do not use set -x. Backups may contain secrets. No automatic cleanup/logrotate is configured: monitor disk and set retention.
 
-The supplied script passed bash -n and mocked tests for no update, successful update, main updater failure, valid retry and rejection of a retry for another version. No real build/deployment has been validated here. Test a supervised update before unattended use.
+The supplied script passed bash -n and mocked tests for no update, successful update, main updater failure, valid retry and rejection of a retry for another version. Self-detaching from the UI is not covered by those mocked tests. No real build/deployment has been validated here. Test a supervised update before unattended use.
