@@ -22,7 +22,7 @@ This recipe assumes Node 22 with Corepack, `server.js`, `.env` and working direc
 Prepare a client checkout and its adapter, or use an existing checkout after reviewing local changes:
 
 ```bash
-git clone --branch dev https://github.com/iecxiv/cronmaster-android.git /root/cronmaster-android
+git clone --branch main https://github.com/iecxiv/cronmaster-android.git /root/cronmaster-android
 ```
 
 If the destination exists, do not overwrite it. Verify the revision to deploy. To update an existing checkout without overwriting local changes, follow [Update an existing checkout](UPDATE-COMMUNITY-SCRIPTS_EN.md#update-an-existing-checkout). Do not copy `.env` into the build source.

@@ -42,7 +42,7 @@ Ejecuta dentro del LXC como root. Necesita Node 22/Corepack, git, rsync, curl, f
 
 #### Paso previo: preparar el checkout y comprobar los archivos
 
-Tener compilaciones en `/opt/cronmaster-native-build` no implica que exista `/root/cronmaster-android`. Antes de instalar o ejecutar el cronjob, ejecuta este bloque. Clona dev únicamente si el destino no existe; si existe, no lo sobrescribe ni hace git pull. Comprueba que el adaptador y el probe no estén vacíos y muestra el commit del checkout.
+Tener compilaciones en `/opt/cronmaster-native-build` no implica que exista `/root/cronmaster-android`. Antes de instalar o ejecutar el cronjob, ejecuta este bloque. Clona main únicamente si el destino no existe; si existe, no lo sobrescribe ni hace git pull. Comprueba que el adaptador y el probe no estén vacíos y muestra el commit del checkout.
 
 ```bash
 bash <<'BASH'
@@ -51,7 +51,7 @@ set -Eeuo pipefail
 REPO=/root/cronmaster-android
 
 if [[ ! -e "$REPO" ]]; then
-    git clone --depth 1 --branch dev \
+    git clone --depth 1 --branch main \
         https://github.com/iecxiv/cronmaster-android.git \
         "$REPO"
 fi
@@ -83,7 +83,7 @@ Si `/root/cronmaster-android` ya existe, el bloque anterior no lo actualiza. Rev
 cd /root/cronmaster-android
 git status -sb
 git fetch origin
-git checkout dev
+git checkout main
 git pull --ff-only
 git log --oneline -3
 ```

@@ -42,7 +42,7 @@ Run inside the LXC as root. Requires Node 22/Corepack, git, rsync, curl, flock, 
 
 #### Prerequisite: prepare the checkout and check the files
 
-Having builds in `/opt/cronmaster-native-build` does not imply that `/root/cronmaster-android` exists. Before installing or running the cronjob, run this block. It clones dev only if the destination does not exist; an existing directory is not overwritten or automatically git pulled. It checks that the adapter and probe are nonempty and displays the checkout commit.
+Having builds in `/opt/cronmaster-native-build` does not imply that `/root/cronmaster-android` exists. Before installing or running the cronjob, run this block. It clones main only if the destination does not exist; an existing directory is not overwritten or automatically git pulled. It checks that the adapter and probe are nonempty and displays the checkout commit.
 
 ```bash
 bash <<'BASH'
@@ -51,7 +51,7 @@ set -Eeuo pipefail
 REPO=/root/cronmaster-android
 
 if [[ ! -e "$REPO" ]]; then
-    git clone --depth 1 --branch dev \
+    git clone --depth 1 --branch main \
         https://github.com/iecxiv/cronmaster-android.git \
         "$REPO"
 fi
@@ -83,7 +83,7 @@ If `/root/cronmaster-android` already exists, the block above does not update it
 cd /root/cronmaster-android
 git status -sb
 git fetch origin
-git checkout dev
+git checkout main
 git pull --ff-only
 git log --oneline -3
 ```

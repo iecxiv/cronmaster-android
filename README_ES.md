@@ -86,11 +86,20 @@ El workflow genera un APK debug si supera las pruebas. Consulta su resultado en 
 
 La modalidad paralela comparte datos y crontabs; no es aislamiento total. Solo una instancia debe estar activa. El adaptador está en `server-extension/app/api/native/route.ts`; consulta [su README](server-extension/README.md). Community Scripts sustituye el runtime compilado en `/opt/cronmaster`, aunque se documenta por separado por su origen y comprobaciones.
 
+### Actualizador encadenado para Community Scripts (opcional)
+
+Para reaplicar la extensión automáticamente después del actualizador oficial de Proxmox LXC, el repositorio incluye dos scripts. No se instalan ni se programan solos; los pasos están en [la guía de actualización](docs/UPDATE-COMMUNITY-SCRIPTS.md#cronjob-opcional-extensión-después-del-actualizador-principal-de-proxmox-lxc).
+
+- [scripts/update-cronmaster-with-native.sh](scripts/update-cronmaster-with-native.sh): ejecuta el actualizador principal y, si cambia la versión de Cronmaster, compila y despliega la extensión con backup y comprobaciones. Si se lanza como job de la propia interfaz de CronMaster, se relanza como unidad `systemd-run` para sobrevivir al `systemctl stop` del despliegue. Se instala como `/usr/local/sbin/update-cronmaster-with-native.sh`.
+- [scripts/update_cronmaster](scripts/update_cronmaster): wrapper que llama al instalador de Community Scripts (`tools/addon/cronmaster.sh`, rama main de community-scripts/ProxmoxVE). Se instala como `/usr/local/bin/update_cronmaster`. Ejecuta código remoto sin revisar, igual que el actualizador original.
+
+Si el checkout `/root/cronmaster-android` ya existe, no se actualiza solo: sigue [Actualizar un checkout existente](docs/UPDATE-COMMUNITY-SCRIPTS.md#actualizar-un-checkout-existente) y vuelve a instalar los scripts.
+
 ## Estado y seguridad
 
 La base Android se importó del generador del usuario sin compilarla en el entorno de publicación. El adaptador incluye `next().toDate().toISOString()`, validado en Cronmaster 2.4.0. El usuario actualizó la instalación oficial a 2.4.1 y validó la extensión contra ella. La modalidad paralela es una alternativa documentada, no un despliegue confirmado.
 
-El usuario ha comunicado un despliegue funcional sobre Community Scripts y ha aportado sus pasos. Los bloques generalizados con detección automática de versión no se han ejecutado en el entorno de publicación. Detectar una etiqueta no garantiza compatibilidad con cualquier release.
+El usuario ha comunicado un despliegue funcional sobre Community Scripts y ha aportado sus pasos. Los bloques generalizados con detección automática de versión no se han ejecutado en el entorno de publicación. Detectar una etiqueta no garantiza compatibilidad con cualquier release. El actualizador encadenado se probó con simulaciones; todavía no hay una actualización completa de extremo a extremo validada en un servidor real.
 
 No publiques .env, claves, cookies, backups ni firmas Android. El servidor puede operar como root: utiliza autenticación y TLS. Los ejemplos no sustituyen backups de datos y crontabs.
 
