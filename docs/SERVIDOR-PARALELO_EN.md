@@ -19,11 +19,11 @@ Keep authentication and other variables, adjusting these without duplicating the
 ```dotenv
 PORT=3001
 HOSTNAME=0.0.0.0
-APP_URL=http://IP_DEL_SERVIDOR:3001
+APP_URL=http://SERVER_IP:3001
 INTERNAL_API_URL=http://127.0.0.1:3001
 ```
 
-Replace IP_DEL_SERVIDOR with your server IP or use your HTTPS domain. Check that port 3001 is free; HOSTNAME=127.0.0.1 restricts access to a local proxy. Do not source this .env.
+Replace SERVER_IP with your server IP or use your HTTPS domain. Check that port 3001 is free; HOSTNAME=127.0.0.1 restricts access to a local proxy. Do not source this .env.
 
 ```bash
 cat > /etc/systemd/system/cronmaster-native.service <<'UNIT'

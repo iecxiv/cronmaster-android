@@ -115,7 +115,7 @@ Mantén la periodicidad de tu job y sustituye su cuerpo por:
 /usr/local/sbin/update-cronmaster-with-native.sh
 ```
 
-La cadena ya llama a `/usr/local/bin/update_cronmaster`: no dejes además el job original ni programes un segundo job con retraso fijo. Conserva `/var/log/update_cronmaster.log`, el banner `/root/.ascii_cronmaster` y el filtro del resumen.
+La cadena ya llama a `/usr/local/bin/update_cronmaster`: no dejes además el job original ni programes un segundo job con retraso fijo. Conserva `/var/log/update_cronmaster.log`, el banner `/root/.ascii_cronmaster` y el filtro del resumen. Los mensajes y logs del script están solo en inglés.
 
 Para ejecuciones desatendidas, usa cron del sistema dentro del LXC (`crontab -e` de root) o un planificador externo al cgroup de `cronmaster.service`. En crontab de root hay cinco campos de horario antes del comando; en /etc/cron.d se añade el usuario root. No se propone ni instala un horario nuevo.
 

@@ -42,10 +42,10 @@ cp -a app/_scripts/. "$STAGE/app/_scripts/"
 for name in .env scripts data snippets; do rm -rf -- "$STAGE/$name"; done
 node -p "require('$STAGE/package.json').version"
 printf 'STAGE=%q\nTAG=%q\n' "$STAGE" "$TAG" > "$BASE/candidate.env"
-echo "Candidato preparado: $STAGE"
+echo "Candidate prepared: $STAGE"
 BASH
 ```
 
 The active application has not been replaced. candidate.env is generated only after successful completion and contains no secrets; do not confuse it with the server .env. If building fails, do not deploy an older candidate. Do not disable TypeScript or change the lockfile to hide adapter incompatibilities.
 
-The 4 GiB limit applies to the Node heap, not the full process tree. Continue with installation/update for your chosen mode. Shell blocks retain their original operational messages.
+The 4 GiB limit applies to the Node heap, not the full process tree. Continue with installation/update for your chosen mode.
