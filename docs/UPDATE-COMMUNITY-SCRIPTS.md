@@ -94,7 +94,16 @@ Mantén la periodicidad de tu job y sustituye su cuerpo por:
 
 La cadena ya llama a `/usr/local/bin/update_cronmaster`: no dejes además el job original ni programes un segundo job con retraso fijo. Conserva `/var/log/update_cronmaster.log`, el banner `/root/.ascii_cronmaster` y el filtro del resumen.
 
-Usa cron del sistema dentro del LXC (`crontab -e` de root) o un planificador externo al cgroup de `cronmaster.service`. NO lo lances desde una tarea dependiente del servicio que el despliegue detiene: podría matar su propio actualizador. En crontab de root hay cinco campos de horario antes del comando; en /etc/cron.d se añade el usuario root. No se propone ni instala un horario nuevo.
+Para ejecuciones desatendidas, usa cron del sistema dentro del LXC (`crontab -e` de root) o un planificador externo al cgroup de `cronmaster.service`. En crontab de root hay cinco campos de horario antes del comando; en /etc/cron.d se añade el usuario root. No se propone ni instala un horario nuevo.
+
+### Lanzarlo desde la UI de CronMaster
+
+Si el script detecta que corre dentro del cgroup de `cronmaster.service` (por ejemplo, como job de la propia UI), se relanza como unidad transitoria `cronmaster-update-<timestamp>` con `systemd-run` y termina. Así el `systemctl stop` del despliegue no lo mata. La variable `CM_DETACHED=1` evita relanzarse en bucle.
+
+- El job de la UI solo muestra el mensaje de lanzamiento. El progreso está en `/var/log/update_cronmaster_native.log` y en `journalctl -fu cronmaster-update-<timestamp>`.
+- La UI deja de responder mientras se despliega.
+- El servicio debe estar activo antes de lanzarlo; la fase native lo comprueba.
+- Al importar un script, CronMaster antepone cabeceras `# @id:` y `# @title:`. El shebang deja de estar en la línea 1 y la ejecución directa falla con `Exec format error` (203/EXEC). Por eso el relanzamiento usa `/bin/bash` explícito: no lo cambies a ejecución directa.
 
 ### Condición exacta
 
@@ -123,4 +132,4 @@ La cadena usa `/run/lock/cronmaster-update-chain.lock` y `/opt/cronmaster-native
 
 Comprueba health, HTTP 401 sin credenciales, capabilities autenticadas y servicio activo; no ejecuta tareas ni prueba todas las escrituras/proxy/Android. No ejecuta .env como shell ni imprime credenciales; no uses set -x. Los backups pueden contener secretos. No hay limpieza/logrotate automáticos: vigila disco y configura retención.
 
-El script entregado pasó bash -n y pruebas simuladas de sin update, update correcto, error del principal, reintento válido y rechazo de reintento de otra versión. No se ha validado aquí una compilación o despliegue real. Prueba una actualización supervisada antes de dejarlo desatendido.
+El script entregado pasó bash -n y pruebas simuladas de sin update, update correcto, error del principal, reintento válido y rechazo de reintento de otra versión. El autodesacople desde la UI no está cubierto por esas pruebas simuladas. No se ha validado aquí una compilación o despliegue real. Prueba una actualización supervisada antes de dejarlo desatendido.
