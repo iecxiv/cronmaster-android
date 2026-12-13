@@ -1,5 +1,15 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+
+if [[ -z ${CM_DETACHED:-} ]] && grep -q 'cronmaster\.service' /proc/self/cgroup; then
+  unit="cronmaster-update-$(date +%s)"
+  systemd-run --quiet --collect --unit="$unit" \
+    --setenv=CM_DETACHED=1 --setenv=PATH="$PATH" \
+    /bin/bash "$(readlink -f "$0")" "$@"
+  echo "Update lanzado en unidad $unit. Seguimiento: journalctl -fu $unit y /var/log/update_cronmaster_native.log"
+  exit 0
+fi
+
 umask 077
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export TERM=xterm NO_COLOR=1 CI=true
