@@ -1,12 +1,20 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+case "${CM_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}}" in
+  es|es_*|es.*|es@*) CM_LANG=es ;;
+  *) CM_LANG=en ;;
+esac
+export CM_LANG
+say() { if [[ $CM_LANG == es ]]; then printf '%s\n' "$2"; else printf '%s\n' "$1"; fi; }
+
 if [[ -z ${CM_DETACHED:-} ]] && grep -q 'cronmaster\.service' /proc/self/cgroup; then
   unit="cronmaster-update-$(date +%s)"
   systemd-run --quiet --collect --unit="$unit" \
-    --setenv=CM_DETACHED=1 --setenv=PATH="$PATH" \
+    --setenv=CM_DETACHED=1 --setenv=CM_LANG="$CM_LANG" --setenv=PATH="$PATH" \
     /bin/bash "$(readlink -f "$0")" "$@"
-  echo "Update launched in unit $unit. Follow progress with: journalctl -fu $unit and /var/log/update_cronmaster_native.log"
+  say "Update launched in unit $unit. Follow progress with: journalctl -fu $unit and /var/log/update_cronmaster_native.log" \
+      "Update lanzado en la unidad $unit. Sigue el progreso con: journalctl -fu $unit y /var/log/update_cronmaster_native.log"
   exit 0
 fi
 
@@ -23,16 +31,16 @@ NATIVE_LOG=/var/log/update_cronmaster_native.log
 ASCII=/root/.ascii_cronmaster
 UPSTREAM=https://github.com/fccview/cronmaster.git
 
-[[ $EUID == 0 ]] || { echo 'Run as root.' >&2; exit 1; }
+[[ $EUID == 0 ]] || { say 'Run as root.' 'Ejecutar como root.' >&2; exit 1; }
 for cmd in node flock; do command -v "$cmd" >/dev/null; done
 [[ $# == 0 || ( $# == 1 && $1 == --retry-native ) ]] || {
-  echo "Usage: $0 [--retry-native]" >&2; exit 2;
+  say "Usage: $0 [--retry-native]" "Uso: $0 [--retry-native]" >&2; exit 2;
 }
 install -d -m 700 "$AUTO"
 exec 9>/run/lock/cronmaster-update-chain.lock
-flock -n 9 || { echo 'An update is already in progress.' >&2; exit 75; }
+flock -n 9 || { say 'An update is already in progress.' 'Ya hay una actualización en curso.' >&2; exit 75; }
 exec 8>"$ROOT/build.lock"
-flock -n 8 || { echo 'A build/deployment is already in progress.' >&2; exit 75; }
+flock -n 8 || { say 'A build/deployment is already in progress.' 'Hay una compilación/despliegue en curso.' >&2; exit 75; }
 version() { node -p 'require("/opt/cronmaster/package.json").version'; }
 valid_version() { [[ "$1" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]]; }
 
@@ -46,7 +54,7 @@ if [[ $# == 1 ]]; then
   [[ ${#pending[@]} == 2 ]] || exit 1
   BEFORE=${pending[0]}; AFTER=${pending[1]}
   valid_version "$BEFORE"; valid_version "$AFTER"
-  [[ "$(version)" == "$AFTER" ]] || { echo 'The pending version no longer matches the installed version.' >&2; exit 1; }
+  [[ "$(version)" == "$AFTER" ]] || { say 'The pending version no longer matches the installed version.' 'La versión pendiente ya no coincide con la instalada.' >&2; exit 1; }
 else
   # Avoid running the main updater if basic native tools/files are missing.
   for cmd in git corepack rsync curl timeout sha256sum awk perl grep tail systemctl; do command -v "$cmd" >/dev/null; done
@@ -69,15 +77,15 @@ else
     'No update available: cronmaster|Update complete|updated|ERROR|Error|Failed|failed' \
     | tail -n 1 || true
   if [[ $rc != 0 ]]; then
-    echo "The main updater failed ($rc). Native is not run." >&2
+    say "The main updater failed ($rc). Native is not run." "El actualizador principal falló ($rc). No se ejecuta native." >&2
     exit "$rc"
   fi
   AFTER=$(version)
   valid_version "$AFTER"
   if [[ "$BEFORE" == "$AFTER" ]]; then
-    echo "No version change ($AFTER): the extension is not regenerated."
+    say "No version change ($AFTER): the extension is not regenerated." "Sin cambio de versión ($AFTER): no se regenera la extensión."
     if [[ -s "$AUTO/pending.json" ]]; then
-      echo "WARNING: a native rebuild is pending; review it and run $0 --retry-native manually."
+      say "WARNING: a native rebuild is pending; review it and run $0 --retry-native manually." "AVISO: hay un native pendiente; revísalo y ejecuta $0 --retry-native manualmente."
     fi
     exit 0
   fi
@@ -85,7 +93,7 @@ else
   mv "$AUTO/pending.json.tmp" "$AUTO/pending.json"
 fi
 
-echo "Rebuilding the extension for Cronmaster $AFTER. Log: $NATIVE_LOG"
+say "Rebuilding the extension for Cronmaster $AFTER. Log: $NATIVE_LOG" "Reconstruyendo la extensión para Cronmaster $AFTER. Log: $NATIVE_LOG"
 exec 3>&1
 exec >>"$NATIVE_LOG" 2>&1
 printf '\n=== %s | %s -> %s ===\n' "$(date -Is)" "$BEFORE" "$AFTER"
@@ -99,23 +107,23 @@ finish() {
   trap - EXIT
   set +e
   if [[ $rc != 0 ]]; then
-    echo "ERROR native, exit code $rc"
+    say "ERROR native, exit code $rc" "ERROR native, código de salida $rc"
     if [[ "$CHANGED" == 1 ]]; then
       if systemctl stop "$SERVICE"; then
         if rsync -a --delete "${EXCLUDES[@]}" "$BACKUP/app/" "$LIVE/"; then
-          echo 'Restored the code from after the official update; it may not include native.'
+          say 'Restored the code from after the official update; it may not include native.' 'Código posterior al update oficial restaurado; puede no incluir native.'
         else
-          echo 'CRITICAL ERROR: code restoration failed.'
+          say 'CRITICAL ERROR: code restoration failed.' 'ERROR CRÍTICO: falló la restauración del código.'
         fi
       else
-        echo 'CRITICAL ERROR: could not stop the service to restore.'
+        say 'CRITICAL ERROR: could not stop the service to restore.' 'ERROR CRÍTICO: no se pudo detener el servicio para restaurar.'
       fi
     fi
-    if [[ "$STOPPED" == 1 ]]; then systemctl start "$SERVICE" || echo 'CRITICAL ERROR: service start failed.'; fi
-    echo "Backup: ${BACKUP:-not created}; build: ${WORK:-not started}"
-    echo "ERROR native. Review $NATIVE_LOG. Retry: $0 --retry-native" >&3
+    if [[ "$STOPPED" == 1 ]]; then systemctl start "$SERVICE" || say 'CRITICAL ERROR: service start failed.' 'ERROR CRÍTICO: falló el arranque del servicio.'; fi
+    say "Backup: ${BACKUP:-not created}; build: ${WORK:-not started}" "Backup: ${BACKUP:-no creado}; build: ${WORK:-no iniciado}"
+    say "ERROR native. Review $NATIVE_LOG. Retry: $0 --retry-native" "ERROR native. Revisa $NATIVE_LOG. Reintento: $0 --retry-native" >&3
   else
-    echo "Extension deployed and verified for $AFTER. Backup: $BACKUP" >&3
+    say "Extension deployed and verified for $AFTER. Backup: $BACKUP" "Extensión desplegada y comprobada para $AFTER. Backup: $BACKUP" >&3
   fi
   exit "$rc"
 }
@@ -126,10 +134,11 @@ test -s "$REPO/scripts/probe-native.cjs"
 systemctl is-active --quiet "$SERVICE"
 PORT=$(node -e '
   const fs=require("fs"); const {parseEnv}=require("node:util");
+  const es=process.env.CM_LANG==="es";
   const e=parseEnv(fs.readFileSync("/opt/cronmaster/.env","utf8"));
   const p=e.PORT||"3000";
-  if(!/^\d+$/.test(p)||+p<1||+p>65535) throw Error("Invalid PORT");
-  if(!e.API_KEY&&!e.AUTH_PASSWORD) throw Error("API_KEY or AUTH_PASSWORD is required for the probe");
+  if(!/^\d+$/.test(p)||+p<1||+p>65535) throw Error(es?"PORT inválido":"Invalid PORT");
+  if(!e.API_KEY&&!e.AUTH_PASSWORD) throw Error(es?"Falta API_KEY o AUTH_PASSWORD para el probe":"API_KEY or AUTH_PASSWORD is required for the probe");
   process.stdout.write(p);
 ')
 BASELINE=$(sha256sum "$LIVE/server.js" | awk '{print $1}')
@@ -137,7 +146,7 @@ TAG=
 for candidate in "$AFTER" "v$AFTER"; do
   if git ls-remote --exit-code --tags "$UPSTREAM" "refs/tags/$candidate" >/dev/null; then TAG=$candidate; break; fi
 done
-[[ -n "$TAG" ]] || { echo "No tag exists for $AFTER; main/latest is not used."; exit 1; }
+[[ -n "$TAG" ]] || { say "No tag exists for $AFTER; main/latest is not used." "No existe etiqueta para $AFTER; no se usa main/latest."; exit 1; }
 WORK=$(mktemp -d "$AUTO/build-$AFTER-XXXXXXXX")
 SOURCE="$WORK/source"
 STAGE="$WORK/stage"
@@ -197,4 +206,4 @@ mv "$AUTO/last-backup.tmp" "$AUTO/last-backup"
 printf '%s\n' "$AFTER" > "$AUTO/last-native-version.tmp"
 mv "$AUTO/last-native-version.tmp" "$AUTO/last-native-version"
 rm -f "$AUTO/pending.json"
-echo "OK. Build: $WORK; backup: $BACKUP"
+say "OK. Build: $WORK; backup: $BACKUP" "OK. Build: $WORK; backup: $BACKUP"
