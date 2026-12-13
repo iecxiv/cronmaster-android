@@ -117,7 +117,7 @@ Mantén la periodicidad de tu job y sustituye su cuerpo por:
 
 La cadena ya llama a `/usr/local/bin/update_cronmaster`: no dejes además el job original ni programes un segundo job con retraso fijo. Conserva `/var/log/update_cronmaster.log`, el banner `/root/.ascii_cronmaster` y el filtro del resumen.
 
-Los mensajes y logs del script salen en inglés por defecto y en español si `CM_LANG=es`. Sin `CM_LANG` se usa la primera variable no vacía entre `LC_ALL`, `LC_MESSAGES` y `LANG`, y el español se activa si empieza por `es`. Cron y `systemd-run` suelen no heredar `LANG`: para español, antepone la variable al comando del job, por ejemplo `CM_LANG=es /usr/local/sbin/update-cronmaster-with-native.sh`. El probe sigue la misma regla.
+Los mensajes y logs del script salen en inglés por defecto y en español si `CM_LANG=es`. Sin `CM_LANG` se usa la primera variable no vacía entre `LC_ALL`, `LC_MESSAGES` y `LANG`, y el español se activa si empieza por `es`. Cron y `systemd-run` suelen no heredar `LANG`: para español, antepón la variable al comando del job, por ejemplo `CM_LANG=es /usr/local/sbin/update-cronmaster-with-native.sh`. El probe sigue la misma regla.
 
 Para ejecuciones desatendidas, usa cron del sistema dentro del LXC (`crontab -e` de root) o un planificador externo al cgroup de `cronmaster.service`. En crontab de root hay cinco campos de horario antes del comando; en /etc/cron.d se añade el usuario root. No se propone ni instala un horario nuevo.
 
