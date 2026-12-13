@@ -82,6 +82,16 @@ install -m 700 /root/cronmaster-android/scripts/update-cronmaster-with-native.sh
 bash -n /usr/local/sbin/update-cronmaster-with-native.sh
 ```
 
+Si `/usr/local/bin/update_cronmaster` no existe o no es válido (`bash -n` falla), instala el wrapper incluido en el repo. Llama al actualizador de Community Scripts respondiendo `n` y `y` a sus preguntas:
+
+```bash
+cp -a /usr/local/bin/update_cronmaster /root/update_cronmaster.bak-$(date +%F) 2>/dev/null || true
+install -m 755 /root/cronmaster-android/scripts/update_cronmaster /usr/local/bin/update_cronmaster
+bash -n /usr/local/bin/update_cronmaster
+```
+
+El wrapper descarga y ejecuta `tools/addon/cronmaster.sh` desde la rama main de community-scripts/ProxmoxVE. Es el mismo comportamiento que el actualizador original, así que no lo instales si no quieres ejecutar código remoto sin revisar.
+
 Haz snapshot y backup independiente de configuración, datos y crontabs; comprueba espacio para fuente, dependencias, staging y copia del runtime. Verifica `systemctl show cronmaster.service -p WorkingDirectory -p ExecStart`: esta receta presupone `/opt/cronmaster`, el Node esperado y PORT del `.env` (3000 si no figura). Overrides de configuración/puerto requieren adaptación. El probe requiere API_KEY o AUTH_PASSWORD; OIDC solo no basta.
 
 ### Sustituir el job anterior, no duplicarlo
