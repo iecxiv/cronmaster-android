@@ -75,7 +75,20 @@ Copy only the code block contents. This step downloads the checkout if missing, 
 
 If these files are missing, the update script can exit immediately with code 1 and no output because its `test -s` checks precede the main updater. If the directory already exists but is incomplete or is not a valid Git checkout, stop and inspect it; this block does not automatically repair or delete it.
 
-Review the checkout revision and local changes before updating it. Install the script from it:
+#### Update an existing checkout
+
+If `/root/cronmaster-android` already exists, the block above does not update it. Review its version and local changes, then update it explicitly. `--ff-only` fails instead of merging when history has diverged, so local work is not overwritten:
+
+```bash
+cd /root/cronmaster-android
+git status -sb
+git fetch origin
+git checkout dev
+git pull --ff-only
+git log --oneline -3
+```
+
+Then install the script from the checkout. Repeat this step every time you update the checkout; if the wrapper changed, also repeat the `update_cronmaster` installation below:
 
 ```bash
 install -m 700 /root/cronmaster-android/scripts/update-cronmaster-with-native.sh /usr/local/sbin/update-cronmaster-with-native.sh
