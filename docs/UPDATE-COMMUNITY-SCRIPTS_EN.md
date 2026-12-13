@@ -115,13 +115,15 @@ Keep your schedule and replace the job body with:
 /usr/local/sbin/update-cronmaster-with-native.sh
 ```
 
-The chain already calls `/usr/local/bin/update_cronmaster`: do not also retain the original job or schedule a second job with a fixed delay. It preserves `/var/log/update_cronmaster.log`, the `/root/.ascii_cronmaster` banner and the summary filter. The script's messages and logs are in English only.
+The chain already calls `/usr/local/bin/update_cronmaster`: do not also retain the original job or schedule a second job with a fixed delay. It preserves `/var/log/update_cronmaster.log`, the `/root/.ascii_cronmaster` banner and the summary filter.
+
+The script's messages and logs are in English by default and in Spanish when `CM_LANG=es`. Without `CM_LANG`, the first non-empty variable among `LC_ALL`, `LC_MESSAGES` and `LANG` is used, and Spanish is selected if it starts with `es`. Cron and `systemd-run` usually do not inherit `LANG`: for Spanish, prefix the variable to the job command, for example `CM_LANG=es /usr/local/sbin/update-cronmaster-with-native.sh`. The probe follows the same rule.
 
 For unattended runs, use system cron inside the LXC (root's `crontab -e`) or a scheduler external to the `cronmaster.service` cgroup. Root's crontab uses five schedule fields before the command; /etc/cron.d additionally requires the root user field. No new schedule is proposed or installed.
 
 ### Launching from the CronMaster UI
 
-If the script detects that it is running inside the `cronmaster.service` cgroup (for example, as a job of the CronMaster UI itself), it relaunches itself as a transient unit `cronmaster-update-<timestamp>` through `systemd-run` and exits. This way the deployment's `systemctl stop` does not kill it. The `CM_DETACHED=1` variable prevents relaunch loops.
+If the script detects that it is running inside the `cronmaster.service` cgroup (for example, as a job of the CronMaster UI itself), it relaunches itself as a transient unit `cronmaster-update-<timestamp>` through `systemd-run` and exits. This way the deployment's `systemctl stop` does not kill it. The `CM_DETACHED=1` variable prevents relaunch loops and `CM_LANG` is carried over to the unit.
 
 - The UI job only shows the launch message. Progress is in `/var/log/update_cronmaster_native.log` and in `journalctl -fu cronmaster-update-<timestamp>`.
 - The UI stops responding while the deployment runs.

@@ -115,13 +115,15 @@ Mantén la periodicidad de tu job y sustituye su cuerpo por:
 /usr/local/sbin/update-cronmaster-with-native.sh
 ```
 
-La cadena ya llama a `/usr/local/bin/update_cronmaster`: no dejes además el job original ni programes un segundo job con retraso fijo. Conserva `/var/log/update_cronmaster.log`, el banner `/root/.ascii_cronmaster` y el filtro del resumen. Los mensajes y logs del script están solo en inglés.
+La cadena ya llama a `/usr/local/bin/update_cronmaster`: no dejes además el job original ni programes un segundo job con retraso fijo. Conserva `/var/log/update_cronmaster.log`, el banner `/root/.ascii_cronmaster` y el filtro del resumen.
+
+Los mensajes y logs del script salen en inglés por defecto y en español si `CM_LANG=es`. Sin `CM_LANG` se usa la primera variable no vacía entre `LC_ALL`, `LC_MESSAGES` y `LANG`, y el español se activa si empieza por `es`. Cron y `systemd-run` suelen no heredar `LANG`: para español, antepón la variable al comando del job, por ejemplo `CM_LANG=es /usr/local/sbin/update-cronmaster-with-native.sh`. El probe sigue la misma regla.
 
 Para ejecuciones desatendidas, usa cron del sistema dentro del LXC (`crontab -e` de root) o un planificador externo al cgroup de `cronmaster.service`. En crontab de root hay cinco campos de horario antes del comando; en /etc/cron.d se añade el usuario root. No se propone ni instala un horario nuevo.
 
 ### Lanzarlo desde la UI de CronMaster
 
-Si el script detecta que corre dentro del cgroup de `cronmaster.service` (por ejemplo, como job de la propia UI), se relanza como unidad transitoria `cronmaster-update-<timestamp>` con `systemd-run` y termina. Así el `systemctl stop` del despliegue no lo mata. La variable `CM_DETACHED=1` evita relanzarse en bucle.
+Si el script detecta que corre dentro del cgroup de `cronmaster.service` (por ejemplo, como job de la propia UI), se relanza como unidad transitoria `cronmaster-update-<timestamp>` con `systemd-run` y termina. Así el `systemctl stop` del despliegue no lo mata. La variable `CM_DETACHED=1` evita relanzarse en bucle y `CM_LANG` se traslada a la unidad.
 
 - El job de la UI solo muestra el mensaje de lanzamiento. El progreso está en `/var/log/update_cronmaster_native.log` y en `journalctl -fu cronmaster-update-<timestamp>`.
 - La UI deja de responder mientras se despliega.
